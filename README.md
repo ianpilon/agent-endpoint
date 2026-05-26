@@ -112,6 +112,8 @@ An Agent Endpoint is the first business interface that has both a conversational
 
 **Ian Timotheos Pilon**, author of *Cultivating Clarity: The art of discerning what matters using contextual intelligence.*
 
+Convened the *Agent to Agent Payment$ Hackathon* in Waterloo on January 25, 2025, months before Google's A2A protocol. This document defines the broader category those protocols now sit inside. The contribution is the definition, not the underlying idea.
+
 [cultivating-clarity.replit.app](https://cultivating-clarity.replit.app/) · v0.1 · May 2026 · Open to revision · Free to circulate.
 
 ---
