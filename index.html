@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Agent Endpoint — A Manifesto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #ebe6dc;
+    --rust: #1a1a1a;
+    --ochre: #8a7a5c;
+    --moss: #3d4339;
+    --line: rgba(26,26,26,0.18);
+    --line-strong: rgba(26,26,26,0.55);
+    --serif: 'Fraunces', 'Times New Roman', serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(26,26,26,0.06) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 32px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, var(--paper) 60%, transparent);
+  }
+  .topbar .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--rust);
+    margin-right: 8px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.2); }
+  }
+  .topbar a { color: var(--ink); text-decoration: none; }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 100vh;
+    padding: 120px 32px 60px;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: end;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .eyebrow::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
+    max-width: 280px;
+  }
+
+  h1.headline {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(48px, 9vw, 148px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    margin-bottom: 40px;
+    font-variation-settings: "opsz" 144;
+  }
+  h1.headline em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--rust);
+  }
+  h1.headline .strike {
+    position: relative;
+    color: rgba(26,26,26,0.35);
+  }
+  h1.headline .strike::after {
+    content: '';
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    top: 52%;
+    height: 4px;
+    background: var(--ink);
+    transform: rotate(-2deg);
+  }
+
+  .lede {
+    max-width: 620px;
+    font-size: clamp(18px, 1.4vw, 22px);
+    line-height: 1.55;
+    color: rgba(26,26,26,0.78);
+    margin-top: 24px;
+  }
+  .lede .pull {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .hero-meta {
+    position: absolute;
+    top: 120px;
+    right: 32px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: right;
+    line-height: 2;
+    color: rgba(26,26,26,0.6);
+  }
+  .hero-meta strong { color: var(--ink); }
+
+  /* ============ THESIS QUOTE ============ */
+  .thesis {
+    padding: 120px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .thesis blockquote {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-style: italic;
+    font-size: clamp(28px, 4.5vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    padding-left: 40px;
+    border-left: 2px solid var(--rust);
+    position: relative;
+  }
+  .thesis blockquote::before {
+    content: '"';
+    position: absolute;
+    left: -20px;
+    top: -80px;
+    font-size: 200px;
+    color: var(--rust);
+    opacity: 0.15;
+    font-style: normal;
+  }
+  .thesis cite {
+    display: block;
+    margin-top: 32px;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-style: normal;
+    color: rgba(26,26,26,0.6);
+    padding-left: 40px;
+  }
+
+  /* ============ LAYERS DIAGRAM ============ */
+  .layers-section {
+    padding: 80px 32px 120px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label .num {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .section-title {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(36px, 5.5vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+    max-width: 900px;
+  }
+  .section-title em { font-style: italic; color: var(--rust); }
+
+  .section-desc {
+    max-width: 620px;
+    font-size: 18px;
+    line-height: 1.55;
+    color: rgba(26,26,26,0.7);
+    margin-bottom: 72px;
+  }
+
+  /* The layered stack visualization */
+  .stack-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .stack-wrap { grid-template-columns: 1fr; gap: 40px; }
+  }
+
+  .stack-svg-wrap {
+    position: relative;
+    aspect-ratio: 1 / 1.1;
+  }
+  .stack-svg-wrap svg { width: 100%; height: 100%; display: block; }
+
+  .layer-card {
+    border-top: 1px solid var(--line-strong);
+    padding: 24px 0;
+    cursor: pointer;
+    transition: padding 0.4s ease, background 0.3s ease;
+    position: relative;
+  }
+  .layer-card:last-child { border-bottom: 1px solid var(--line-strong); }
+  .layer-card.active {
+    padding-left: 16px;
+  }
+  .layer-card.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--rust);
+  }
+
+  .layer-row {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    gap: 24px;
+    align-items: center;
+  }
+  .layer-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--rust);
+  }
+  .layer-name {
+    font-family: var(--serif);
+    font-size: clamp(22px, 2.4vw, 32px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .layer-name em { font-style: italic; }
+  .layer-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: rgba(26,26,26,0.5);
+  }
+  .layer-detail {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease, margin 0.4s ease;
+    padding-left: 84px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(26,26,26,0.75);
+  }
+  .layer-card.active .layer-detail {
+    max-height: 240px;
+    margin-top: 16px;
+  }
+  .layer-detail code {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: rgba(26,26,26,0.1);
+    padding: 2px 6px;
+    border-radius: 2px;
+    color: var(--rust);
+  }
+
+  /* ============ HANDSHAKE / FLOW ============ */
+  .handshake {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 120px 32px;
+    margin: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .handshake::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, rgba(235,230,220,0.08) 1px, transparent 0);
+    background-size: 32px 32px;
+  }
+  .handshake-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .handshake .section-label { color: var(--ochre); }
+  .handshake .section-label .num { color: var(--paper); }
+  .handshake .section-title { color: var(--paper); }
+  .handshake .section-title em { color: var(--ochre); }
+  .handshake .section-desc { color: rgba(235,230,220,0.7); }
+
+  .flow-svg-wrap {
+    margin-top: 60px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .flow-svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* ============ COMPARISON ============ */
+  .compare {
+    padding: 120px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    margin-top: 60px;
+  }
+  @media (max-width: 800px) {
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+  .compare-col {
+    padding: 48px 40px;
+    position: relative;
+  }
+  .compare-col:first-child {
+    border-right: 1px solid var(--line-strong);
+  }
+  @media (max-width: 800px) {
+    .compare-col:first-child {
+      border-right: none;
+      border-bottom: 1px solid var(--line-strong);
+    }
+  }
+  .compare-era {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    color: rgba(26,26,26,0.5);
+  }
+  .compare-year {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 72px;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -0.04em;
+  }
+  .compare-thing {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 28px;
+    margin-bottom: 32px;
+    color: var(--rust);
+  }
+  .compare-list {
+    list-style: none;
+    padding: 0;
+  }
+  .compare-list li {
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--line);
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 16px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .compare-list li:last-child { border-bottom: none; }
+  .compare-list .key {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: rgba(26,26,26,0.5);
+    padding-top: 3px;
+  }
+
+  /* ============ DISCOVERY ============ */
+  .discovery {
+    padding: 120px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .discovery-text {
+    font-family: var(--serif);
+    font-size: clamp(20px, 1.8vw, 26px);
+    line-height: 1.55;
+    color: var(--ink);
+    margin-bottom: 40px;
+  }
+  .discovery-text + .discovery-text {
+    color: rgba(26,26,26,0.7);
+  }
+  .discovery-text em { color: var(--rust); font-style: italic; }
+
+  .infra-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--line-strong);
+    border: 1px solid var(--line-strong);
+    margin-top: 60px;
+  }
+  .infra-cell {
+    background: var(--paper);
+    padding: 32px 24px;
+    transition: background 0.3s ease;
+  }
+  .infra-cell:hover { background: #ebe5d6; }
+  .infra-cell-key {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--rust);
+    margin-bottom: 12px;
+  }
+  .infra-cell-name {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .infra-cell-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(26,26,26,0.65);
+  }
+
+  /* ============ CLOSING ============ */
+  .closing {
+    padding: 160px 32px 80px;
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: left;
+  }
+  .closing-mark {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(40px, 6vw, 88px);
+    line-height: 1.05;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+  .closing-mark em {
+    color: var(--rust);
+    font-weight: 600;
+  }
+
+  footer {
+    border-top: 1px solid var(--line-strong);
+    padding: 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: rgba(26,26,26,0.5);
+  }
+
+  /* ============ SCROLL ANIMATIONS ============ */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Hero animation */
+  .hero h1 .word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(40px);
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  }
+  @keyframes rise {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============ DEFINITION ============ */
+  .manifesto {
+    padding: 120px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .manifesto-intro {
+    font-family: var(--serif);
+    font-size: clamp(18px, 1.4vw, 22px);
+    line-height: 1.55;
+    color: rgba(var(--ink-rgb, 10,10,12), 0.7);
+    margin-bottom: 80px;
+    max-width: 720px;
+  }
+  .article {
+    margin-bottom: 72px;
+    border-top: 1px solid var(--line-strong);
+    padding-top: 32px;
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 32px;
+  }
+  @media (max-width: 760px) {
+    .article { grid-template-columns: 1fr; gap: 16px; }
+  }
+  .article-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    padding-top: 6px;
+  }
+  .article-body h3 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(28px, 3.5vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin-bottom: 24px;
+  }
+  .article-body h3 em { font-style: italic; color: var(--rust); }
+  .article-body p {
+    font-size: 17px;
+    line-height: 1.65;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+  .article-body p.lead {
+    font-size: clamp(20px, 1.6vw, 26px);
+    line-height: 1.45;
+    font-weight: 400;
+    margin-bottom: 32px;
+    letter-spacing: -0.015em;
+  }
+  .article-body strong { font-weight: 600; }
+  .article-body em { font-style: italic; }
+
+  /* Comparison row inside §2 */
+  .iswhat {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--line-strong);
+    border: 1px solid var(--line-strong);
+    margin-top: 32px;
+  }
+  @media (max-width: 760px) { .iswhat { grid-template-columns: 1fr; } }
+  .iswhat-cell {
+    background: var(--paper);
+    padding: 28px 24px;
+  }
+  .iswhat-cell.featured { background: var(--ink); color: var(--paper); }
+  .iswhat-cell.featured .iswhat-label { color: var(--rust); }
+  .iswhat-cell.featured .iswhat-row strong { color: var(--paper); }
+  .iswhat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 16px;
+  }
+  .iswhat-name {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .iswhat-row {
+    border-top: 1px dashed var(--line);
+    padding: 10px 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .iswhat-row .k {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(var(--ink-rgb, 10,10,12), 0.5);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* Principles list */
+  .principles {
+    counter-reset: principle;
+  }
+  .principle {
+    padding: 20px 0 20px 60px;
+    border-top: 1px solid var(--line);
+    position: relative;
+    counter-increment: principle;
+  }
+  .principle::before {
+    content: counter(principle, upper-roman) ".";
+    position: absolute;
+    left: 0;
+    top: 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--rust);
+  }
+  .principle h4 {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .principle p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(var(--ink-rgb, 10,10,12), 0.78);
+    margin: 0;
+  }
+
+  /* Theses */
+  .theses {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: thesis;
+  }
+  .thesis {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 24px;
+    padding: 22px 0;
+    border-top: 1px solid var(--line);
+    counter-increment: thesis;
+    align-items: baseline;
+  }
+  .thesis:last-child { border-bottom: 1px solid var(--line); }
+  .thesis::before {
+    content: counter(thesis, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--rust);
+    padding-top: 4px;
+  }
+  .thesis p {
+    font-family: var(--serif);
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.4;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .thesis p em { font-style: italic; color: var(--rust); }
+
+  /* Requirements list */
+  .requires {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 32px;
+  }
+  .requires li {
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    align-items: baseline;
+  }
+  .requires li:last-child { border-bottom: 1px solid var(--line); }
+  @media (max-width: 760px) {
+    .requires li { grid-template-columns: 1fr; gap: 4px; }
+  }
+  .requires-key {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 18px;
+    color: var(--rust);
+  }
+  .requires-val {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  /* Pull quote between articles */
+  .pullquote {
+    padding: 60px 0;
+    margin: 40px 0;
+    border-top: 1px solid var(--rust);
+    border-bottom: 1px solid var(--rust);
+    text-align: center;
+  }
+  .pullquote p {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(24px, 3vw, 36px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .pullquote em { color: var(--rust); }
+
+
+  /* ============ COLOPHON ============ */
+  .colophon {
+    max-width: 720px;
+    margin: 120px 0 0;
+    padding-top: 32px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .colophon-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.28em;
+    color: var(--rust);
+    margin-bottom: 20px;
+  }
+  .colophon-body {
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink);
+    margin-bottom: 20px;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+  .colophon-body strong { font-weight: 600; }
+  .colophon-body em { font-style: italic; }
+  .colophon-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: rgba(26,26,26,0.5);
+    line-height: 1.8;
+  }
+  .colophon-meta a {
+    color: var(--rust);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+  .colophon-meta a:hover {
+    border-bottom-color: var(--rust);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div><span class="dot"></span>DEFINITION / v0.1</div>
+  <div>PUBLISHED · MAY 25, 2026</div>
+</div>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-meta">
+    A definition of the next<br>
+    addressable layer of<br>
+    <strong>commercial reality.</strong>
+  </div>
+
+  <div>
+    <div class="eyebrow">Definition · v0.1</div>
+    <h1 class="headline">
+      <span class="word" style="animation-delay:0.0s">This</span>
+      <span class="word" style="animation-delay:0.08s">is</span>
+      <span class="word" style="animation-delay:0.16s">an</span><br>
+      <span class="word" style="animation-delay:0.24s"><em>Agent</em></span>
+      <span class="word" style="animation-delay:0.32s"><em>Endpoint.</em></span><br>
+      <span class="word" style="animation-delay:0.55s">Every</span>
+      <span class="word" style="animation-delay:0.63s">business</span>
+      <span class="word" style="animation-delay:0.71s">will</span>
+      <span class="word" style="animation-delay:0.79s">have</span>
+      <span class="word" style="animation-delay:0.87s">one.</span>
+    </h1>
+    <p class="lede">
+      In 1995, the front door of a business became a <span class="pull">URL</span>.
+      It was static. A human read it. It served what it was asked for.
+      The new front door is <span class="pull">conversational and reasoning</span> — an agent that
+      negotiates, books, queries, and transacts on the business's behalf, around the clock,
+      for any other agent that calls. The website stays. The Agent Endpoint is what's next.
+    </p>
+  </div>
+</section>
+
+<!-- ============ THESIS QUOTE ============ -->
+<section class="thesis reveal">
+  <blockquote>
+    The endpoint is no longer a page to visit.<br>
+    It is a <em>mind to talk to.</em>
+  </blockquote>
+  <cite>— The Agent Endpoint, §01</cite>
+</section>
+
+<!-- ============ LAYERS DIAGRAM ============ -->
+<section class="layers-section reveal">
+  <div class="section-label"><span class="num">02</span>· Anatomy of an endpoint</div>
+  <h2 class="section-title">A single exchange touches <em>four layers.</em></h2>
+  <p class="section-desc">
+    An Agent Endpoint sounds like one address. In practice it's a stack —
+    a public surface, a reasoning core, a tool belt, and a system of record.
+    Tap any layer to see what lives there.
+  </p>
+
+  <div class="stack-wrap">
+    <!-- SVG layered stack -->
+    <div class="stack-svg-wrap">
+      <svg viewBox="0 0 500 550" xmlns="http://www.w3.org/2000/svg" id="stackSvg">
+        <defs>
+          <filter id="softshadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feOffset dx="0" dy="4" result="offsetblur"/>
+            <feComponentTransfer><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
+            <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- ground grid -->
+        <g opacity="0.25">
+          <line x1="20" y1="510" x2="480" y2="510" stroke="#1a1a1a" stroke-width="0.5"/>
+          <line x1="20" y1="510" x2="100" y2="540" stroke="#1a1a1a" stroke-width="0.5"/>
+          <line x1="480" y1="510" x2="400" y2="540" stroke="#1a1a1a" stroke-width="0.5"/>
+        </g>
+
+        <!-- Layer 4: System of record (deepest) -->
+        <g class="layer-shape" data-layer="4" style="cursor:pointer">
+          <polygon points="80,440 420,440 460,470 40,470" fill="#3d4339" filter="url(#softshadow)"/>
+          <polygon points="80,440 420,440 460,470 40,470" fill="url(#stripe)" opacity="0.15"/>
+          <text x="250" y="462" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#ebe6dc" letter-spacing="2">SYSTEM OF RECORD</text>
+        </g>
+
+        <!-- Layer 3: Tools / MCP -->
+        <g class="layer-shape" data-layer="3" style="cursor:pointer">
+          <polygon points="100,340 400,340 440,370 60,370" fill="#8a7a5c" filter="url(#softshadow)"/>
+          <text x="250" y="362" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#1a1a1a" letter-spacing="2">TOOLS · MCP · APIS</text>
+        </g>
+
+        <!-- Layer 2: Reasoning core -->
+        <g class="layer-shape" data-layer="2" style="cursor:pointer">
+          <polygon points="120,240 380,240 420,270 80,270" fill="#1a1a1a" filter="url(#softshadow)"/>
+          <text x="250" y="262" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#ebe6dc" letter-spacing="2">REASONING CORE</text>
+        </g>
+
+        <!-- Layer 1: Public surface (top) -->
+        <g class="layer-shape" data-layer="1" style="cursor:pointer">
+          <polygon points="140,140 360,140 400,170 100,170" fill="#1a1a1a" filter="url(#softshadow)"/>
+          <text x="250" y="162" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#ebe6dc" letter-spacing="2">PUBLIC SURFACE</text>
+        </g>
+
+        <!-- Incoming call indicator -->
+        <g id="incomingCall">
+          <circle cx="250" cy="60" r="6" fill="#1a1a1a">
+            <animate attributeName="r" values="6;10;6" dur="1.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/>
+          </circle>
+          <line x1="250" y1="70" x2="250" y2="140" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="3,3">
+            <animate attributeName="stroke-dashoffset" from="0" to="-12" dur="0.6s" repeatCount="indefinite"/>
+          </line>
+          <text x="250" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#1a1a1a" letter-spacing="2">INCOMING AGENT</text>
+        </g>
+
+        <!-- Connecting flow lines between layers -->
+        <g stroke="#1a1a1a" stroke-width="0.5" opacity="0.4">
+          <line x1="250" y1="170" x2="250" y2="240"/>
+          <line x1="250" y1="270" x2="250" y2="340"/>
+          <line x1="250" y1="370" x2="250" y2="440"/>
+        </g>
+
+        <!-- Side labels -->
+        <text x="20" y="158" font-family="JetBrains Mono" font-size="9" fill="#1a1a1a" letter-spacing="2" opacity="0.6">01</text>
+        <text x="20" y="258" font-family="JetBrains Mono" font-size="9" fill="#1a1a1a" letter-spacing="2" opacity="0.6">02</text>
+        <text x="20" y="358" font-family="JetBrains Mono" font-size="9" fill="#1a1a1a" letter-spacing="2" opacity="0.6">03</text>
+        <text x="20" y="458" font-family="JetBrains Mono" font-size="9" fill="#1a1a1a" letter-spacing="2" opacity="0.6">04</text>
+
+        <!-- Bottom annotation -->
+        <text x="250" y="505" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="13" fill="#1a1a1a" opacity="0.7">one exchange · four surfaces</text>
+      </svg>
+    </div>
+
+    <div class="stack-list">
+      <div class="layer-card active" data-layer="1">
+        <div class="layer-row">
+          <div class="layer-num">L · 01</div>
+          <div class="layer-name">The <em>Public Surface</em></div>
+          <div class="layer-meta">how it's reached</div>
+        </div>
+        <div class="layer-detail">
+          A phone number, a SIP address, a chat handle, a URL with an
+          <code>llms.txt</code>. The thing another agent dials, fetches, or pings.
+          Not the business — the doorway to it.
+        </div>
+      </div>
+
+      <div class="layer-card" data-layer="2">
+        <div class="layer-row">
+          <div class="layer-num">L · 02</div>
+          <div class="layer-name">The <em>Reasoning Core</em></div>
+          <div class="layer-meta">how it thinks</div>
+        </div>
+        <div class="layer-detail">
+          The LLM, the system prompt, the persona, the guardrails. The actual
+          intelligence that interprets the request, decides what to do, and chooses
+          its words. Configured for the business; bound by its policies.
+        </div>
+      </div>
+
+      <div class="layer-card" data-layer="3">
+        <div class="layer-row">
+          <div class="layer-num">L · 03</div>
+          <div class="layer-name">The <em>Tool Belt</em></div>
+          <div class="layer-meta">how it acts</div>
+        </div>
+        <div class="layer-detail">
+          MCP servers, REST APIs, function calls, webhooks. What lets the
+          agent reschedule the delivery, quote the bulk price, or push a row
+          to the CRM. Authority, in machine-readable form.
+        </div>
+      </div>
+
+      <div class="layer-card" data-layer="4">
+        <div class="layer-row">
+          <div class="layer-num">L · 04</div>
+          <div class="layer-name">The <em>System of Record</em></div>
+          <div class="layer-meta">what it knows</div>
+        </div>
+        <div class="layer-detail">
+          Inventory, calendars, contracts, prices, customer history. The
+          ground truth the agent draws from and writes back to. Without it,
+          the agent is fluent and useless.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HANDSHAKE / AGENT TO AGENT FLOW ============ -->
+<section class="handshake reveal">
+  <div class="handshake-inner">
+    <div class="section-label"><span class="num">03</span>· Agent to agent</div>
+    <h2 class="section-title">The Endpoint opens <em>a new door.</em></h2>
+    <p class="section-desc">
+      A caller's agent dials a business's agent. No human navigates a menu.
+      No form is filled. The two agents resolve the request — and either
+      complete the transaction or escalate to a human only if they must.
+    </p>
+
+    <div class="flow-svg-wrap">
+      <svg viewBox="0 0 1200 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowOchre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a7a5c"/>
+          </marker>
+          <marker id="arrowPaper" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#ebe6dc"/>
+          </marker>
+        </defs>
+
+        <!-- Left side: customer + agent -->
+        <g>
+          <circle cx="120" cy="160" r="42" fill="none" stroke="#ebe6dc" stroke-width="1"/>
+          <text x="120" y="166" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="18" fill="#ebe6dc">person</text>
+          <text x="120" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#8a7a5c" letter-spacing="2">USER</text>
+
+          <line x1="162" y1="160" x2="218" y2="160" stroke="#8a7a5c" stroke-width="1" marker-end="url(#arrowOchre)"/>
+          <text x="190" y="148" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#ebe6dc" opacity="0.7" letter-spacing="1.5">"book it"</text>
+
+          <rect x="220" y="125" width="120" height="70" fill="none" stroke="#8a7a5c" stroke-width="1"/>
+          <text x="280" y="155" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="16" fill="#8a7a5c">agent A</text>
+          <text x="280" y="175" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#ebe6dc" opacity="0.6" letter-spacing="1.5">CALLER</text>
+          <text x="280" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#8a7a5c" letter-spacing="2">USER'S SIDE</text>
+        </g>
+
+        <!-- Middle: the handshake -->
+        <g>
+          <line x1="340" y1="160" x2="860" y2="160" stroke="#ebe6dc" stroke-width="0.5" stroke-dasharray="2,4"/>
+
+          <!-- Animated dots along the line -->
+          <circle r="3" fill="#8a7a5c">
+            <animateMotion dur="2.4s" repeatCount="indefinite"
+              path="M 340 160 L 860 160"/>
+          </circle>
+          <circle r="3" fill="#1a1a1a">
+            <animateMotion dur="2.4s" repeatCount="indefinite" begin="1.2s"
+              path="M 860 160 L 340 160"/>
+          </circle>
+
+          <text x="600" y="100" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="20" fill="#ebe6dc">the exchange</text>
+          <text x="600" y="120" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#8a7a5c" letter-spacing="2">PROTOCOL · MCP · A2A · VOICE</text>
+
+          <text x="600" y="200" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#ebe6dc" opacity="0.5" letter-spacing="2">QUERY · NEGOTIATE · CONFIRM</text>
+        </g>
+
+        <!-- Right side: business agent + business -->
+        <g>
+          <rect x="860" y="125" width="120" height="70" fill="none" stroke="#ebe6dc" stroke-width="1"/>
+          <text x="920" y="155" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="16" fill="#ebe6dc">agent B</text>
+          <text x="920" y="175" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#ebe6dc" opacity="0.6" letter-spacing="1.5">ENDPOINT</text>
+          <text x="920" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#ebe6dc" letter-spacing="2">BUSINESS SIDE</text>
+
+          <line x1="982" y1="160" x2="1038" y2="160" stroke="#ebe6dc" stroke-width="1" marker-end="url(#arrowPaper)"/>
+          <text x="1010" y="148" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#ebe6dc" opacity="0.7" letter-spacing="1.5">"done"</text>
+
+          <g>
+            <rect x="1040" y="118" width="84" height="84" fill="none" stroke="#ebe6dc" stroke-width="1"/>
+            <line x1="1040" y1="140" x2="1124" y2="140" stroke="#ebe6dc" stroke-width="0.5"/>
+            <line x1="1062" y1="118" x2="1062" y2="202" stroke="#ebe6dc" stroke-width="0.5"/>
+            <text x="1082" y="170" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="14" fill="#ebe6dc">business</text>
+          </g>
+          <text x="1082" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#8a7a5c" letter-spacing="2">SYSTEMS</text>
+        </g>
+
+        <!-- Bottom annotation -->
+        <text x="600" y="290" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="14" fill="#ebe6dc" opacity="0.7">the front door is now two-sided</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPARISON ============ -->
+<section class="compare reveal">
+  <div class="section-label"><span class="num">04</span>· Then and next</div>
+  <h2 class="section-title">A side-by-side, <em>thirty years apart.</em></h2>
+
+  <div class="compare-grid">
+    <div class="compare-col">
+      <div class="compare-era">The old front door</div>
+      <div class="compare-year">1995</div>
+      <div class="compare-thing">the website URL</div>
+      <ul class="compare-list">
+        <li><span class="key">Mode</span><span>Passive — serves what is requested</span></li>
+        <li><span class="key">Audience</span><span>Humans reading pages</span></li>
+        <li><span class="key">Logic</span><span>Pre-built, page-by-page</span></li>
+        <li><span class="key">Hours</span><span>Always on, never thinking</span></li>
+        <li><span class="key">Action</span><span>Click, scroll, fill, submit</span></li>
+        <li><span class="key">Identity</span><span>A domain name</span></li>
+      </ul>
+    </div>
+    <div class="compare-col">
+      <div class="compare-era">The new front door</div>
+      <div class="compare-year">2026</div>
+      <div class="compare-thing">the agent endpoint</div>
+      <ul class="compare-list">
+        <li><span class="key">Mode</span><span>Active — reasons, negotiates, decides</span></li>
+        <li><span class="key">Audience</span><span>Other agents (and humans)</span></li>
+        <li><span class="key">Logic</span><span>Dynamic, per-conversation</span></li>
+        <li><span class="key">Hours</span><span>Always on, always thinking</span></li>
+        <li><span class="key">Action</span><span>Speak, query, transact, escalate</span></li>
+        <li><span class="key">Identity</span><span>A persona with authority</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DISCOVERY ============ -->
+<section class="discovery reveal">
+  <div class="section-label"><span class="num">05</span>· On discovery</div>
+  <h2 class="section-title">The directory <em>already exists.</em></h2>
+
+  <p class="discovery-text">
+    An objection worth answering: agent-to-agent commerce needs a new DNS, a new search
+    engine, a new registry to be invented. It does not.
+  </p>
+  <p class="discovery-text">
+    The substrate is already deployed. A user tells their agent what they need.
+    The agent searches the open web, reads <em>llms.txt</em> files, finds the
+    business's MCP servers, phone numbers, or chat endpoints — and routes itself.
+    What was DNS-plus-Google for humans is search-plus-protocol for agents.
+  </p>
+
+  <div class="infra-grid">
+    <div class="infra-cell">
+      <div class="infra-cell-key">/ 01</div>
+      <div class="infra-cell-name">llms.txt</div>
+      <div class="infra-cell-desc">A plain file at the root of a domain that tells visiting agents what's here and how to reach it.</div>
+    </div>
+    <div class="infra-cell">
+      <div class="infra-cell-key">/ 02</div>
+      <div class="infra-cell-name">MCP servers</div>
+      <div class="infra-cell-desc">Standard interface for agents to call tools, query data, and act on behalf of users.</div>
+    </div>
+    <div class="infra-cell">
+      <div class="infra-cell-key">/ 03</div>
+      <div class="infra-cell-name">Voice + SIP</div>
+      <div class="infra-cell-desc">A phone number is still a phone number. The thing answering it is what changed.</div>
+    </div>
+    <div class="infra-cell">
+      <div class="infra-cell-key">/ 04</div>
+      <div class="infra-cell-name">Open web search</div>
+      <div class="infra-cell-desc">The agent crawls, reads, and decides — the same surface that powered the last era now powers the next.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ THE DEFINITION ============ -->
+<section class="manifesto reveal">
+  <div class="section-label"><span class="num">06</span>· The definition</div>
+  <h2 class="section-title">Six articles, twelve theses, <em>one term.</em></h2>
+  <p class="manifesto-intro">
+    What follows is the working definition of an Agent Endpoint, the principles by
+    which one operates, and the lines worth quoting. Published in the open. Free to
+    circulate. Open to revision.
+  </p>
+
+  <!-- §1 The Definition -->
+  <div class="article">
+    <div class="article-num">§ 01 · Definition</div>
+    <div class="article-body">
+      <h3>The <em>definition.</em></h3>
+      <p class="lead">
+        An Agent Endpoint is any addressable point at which another agent can contact
+        a business and transact with it — under authority the business has delegated
+        to its agent.
+      </p>
+      <p>
+        It is not a website. It is not a chatbot. It is not an API. It is the layer
+        above all three: a contactable surface, attached to a reasoning core, with
+        delegated authority to decide on the business's behalf. The thing on the
+        other end can negotiate, quote, book, refuse, and escalate — and the business
+        stands behind every word of it.
+      </p>
+      <p>
+        The website remains. The phone number remains. The storefront remains. The
+        Agent Endpoint is what becomes the <em>first thing reached</em> in a world where
+        most contact between businesses no longer involves a human at all.
+      </p>
+    </div>
+  </div>
+
+  <!-- §2 What it is not -->
+  <div class="article">
+    <div class="article-num">§ 02 · Distinction</div>
+    <div class="article-body">
+      <h3>What it is <em>not.</em></h3>
+      <p>
+        An <strong>API endpoint</strong> executes. It has no judgment. It cannot say
+        <em>no, but how about this instead.</em>
+      </p>
+      <p>
+        A <strong>chatbot</strong> converses. It has no authority. It cannot commit
+        the business to anything.
+      </p>
+      <p>
+        An <strong>Agent Endpoint</strong> does both — and that is the entire novelty.
+        A conversational surface alone has existed for a decade. Delegated agency
+        alone has existed for longer. The combination is new.
+      </p>
+
+      <div class="iswhat">
+        <div class="iswhat-cell">
+          <div class="iswhat-label">interface · A</div>
+          <div class="iswhat-name">API endpoint</div>
+          <div class="iswhat-row"><span class="k">does</span>Executes a function</div>
+          <div class="iswhat-row"><span class="k">decides</span>The caller</div>
+        </div>
+        <div class="iswhat-cell">
+          <div class="iswhat-label">interface · B</div>
+          <div class="iswhat-name">Chatbot</div>
+          <div class="iswhat-row"><span class="k">does</span>Holds a conversation</div>
+          <div class="iswhat-row"><span class="k">decides</span>Neither — it cannot commit</div>
+        </div>
+        <div class="iswhat-cell featured">
+          <div class="iswhat-label">interface · C</div>
+          <div class="iswhat-name">Agent Endpoint</div>
+          <div class="iswhat-row"><span class="k">does</span><strong>Reaches an outcome</strong></div>
+          <div class="iswhat-row"><span class="k">decides</span><strong>The agent, under delegated authority</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pull quote -->
+  <div class="pullquote">
+    <p>A conversational surface, with <em>delegated agency.</em><br>Neither alone is new. <em>The combination is.</em></p>
+  </div>
+
+  <!-- §3 Principles -->
+  <div class="article">
+    <div class="article-num">§ 03 · Principles</div>
+    <div class="article-body">
+      <h3>The <em>principles.</em></h3>
+
+      <div class="principles">
+        <div class="principle">
+          <h4>Decisioning under delegated authority.</h4>
+          <p>The defining act of an Agent Endpoint is making a small business decision in real time, on behalf of a business that has agreed in advance to be bound by it. Not executing. Not chatting. Deciding.</p>
+        </div>
+        <div class="principle">
+          <h4>Two principals, two agents, one outcome.</h4>
+          <p>The calling agent and the business's agent are both acting on behalf of their principals. Both have scoped authority to commit. The exchange resolves to an outcome — an answer, a booking, a quote, a refusal — without a human in the loop unless one is escalated to.</p>
+        </div>
+        <div class="principle">
+          <h4>Interoperable, not standardized.</h4>
+          <p>An Agent Endpoint is a <em>role</em>, not an implementation. It can be a voice line, an MCP server, a chat handle, an email responder, a custom protocol. The category does not specify the technology. The substrate already exists.</p>
+        </div>
+        <div class="principle">
+          <h4>Discoverable through the open web.</h4>
+          <p>There is no new directory to invent. Agents find Agent Endpoints the way humans found websites — by being told, by being linked, by being searched, by reading the files a domain offers them. <code style="font-family:var(--mono);font-size:13px;background:rgba(var(--rust-rgb,198,74,28),0.1);padding:1px 5px;border-radius:2px;color:var(--rust)">llms.txt</code> and the open web do for agents what DNS and search did for browsers.</p>
+        </div>
+        <div class="principle">
+          <h4>Accountable by default.</h4>
+          <p>What separates an Agent Endpoint from a generic chatbot is that a real business stands behind what it says, agrees to, and commits to. Accountability is the only requirement the category insists on. Everything else is the business owner's choice.</p>
+        </div>
+        <div class="principle">
+          <h4>The website does not die.</h4>
+          <p>URLs were the first addressable layer of digital commerce. Agent Endpoints are the next one. They are stacked, not substituted. A business in 2030 has both.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- §4 Theses -->
+  <div class="article">
+    <div class="article-num">§ 04 · Theses</div>
+    <div class="article-body">
+      <h3>Twelve <em>theses.</em></h3>
+      <p>The lines worth quoting. Each one stands alone.</p>
+
+      <ol class="theses">
+        <li class="thesis"><p>The front door of a business used to be a page. Now it is a mind.</p></li>
+        <li class="thesis"><p>An address you can talk to is a <em>new kind of address.</em></p></li>
+        <li class="thesis"><p>An API answers. A chatbot replies. An Agent Endpoint <em>decides.</em></p></li>
+        <li class="thesis"><p>The decisive verb is <em>transact.</em> Anything less is just talk.</p></li>
+        <li class="thesis"><p>Delegated authority is what makes an agent an agent. Without it, it is a script.</p></li>
+        <li class="thesis"><p>The calling agent is a person. The receiving agent is a business. The exchange between them is the new unit of commerce.</p></li>
+        <li class="thesis"><p>A phone number is still a phone number. What changed is what answers.</p></li>
+        <li class="thesis"><p>Every business eventually exposes the smallest interface it can get away with. The URL was that interface for thirty years. The Agent Endpoint is the next one.</p></li>
+        <li class="thesis"><p>The category does not prescribe a protocol. It prescribes a posture: <em>be reachable, be accountable, be able to act.</em></p></li>
+        <li class="thesis"><p>There is no central registry. There does not need to be one. The open web is the registry.</p></li>
+        <li class="thesis"><p>The Agent Endpoint is not a product. It is a <em>layer.</em></p></li>
+        <li class="thesis"><p>An Agent Endpoint is the first business interface that has both a conversational surface and delegated agency. Neither alone is new. <em>The combination is.</em></p></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- §5 What it requires -->
+  <div class="article">
+    <div class="article-num">§ 05 · Governance</div>
+    <div class="article-body">
+      <h3>What it requires of the <em>business.</em></h3>
+      <p>
+        To operate an Agent Endpoint is to delegate. The business owner must decide,
+        in advance:
+      </p>
+
+      <ul class="requires">
+        <li>
+          <span class="requires-key">What the agent can say.</span>
+          <span class="requires-val">Its persona, its tone, the claims it is permitted to make.</span>
+        </li>
+        <li>
+          <span class="requires-key">What the agent can do.</span>
+          <span class="requires-val">The actions it is authorized to take — book, quote, refund, refuse, escalate.</span>
+        </li>
+        <li>
+          <span class="requires-key">What the agent cannot do.</span>
+          <span class="requires-val">The hard limits. The things that always route to a human.</span>
+        </li>
+        <li>
+          <span class="requires-key">What the agent knows.</span>
+          <span class="requires-val">The system of record it draws from, and the freshness it is expected to maintain.</span>
+        </li>
+        <li>
+          <span class="requires-key">How the agent is wrong.</span>
+          <span class="requires-val">The recourse when it commits the business to something the business did not intend.</span>
+        </li>
+      </ul>
+
+      <p>
+        These are not technical questions. They are <em>governance</em> questions. An
+        Agent Endpoint is, in the end, a digital employee — and like any employee,
+        it requires a job description, a scope of authority, and a chain of
+        accountability.
+      </p>
+      <p>
+        The businesses that get this right will treat their Agent Endpoint with the
+        seriousness they once reserved for their first hire. The ones that do not
+        will discover, expensively, what unsupervised delegation costs.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ CLOSING ============ -->
+<section class="closing reveal">
+  <p class="closing-mark">
+    An Agent Endpoint is the first business interface that has both a conversational surface and delegated agency.<br><br>
+    <em>Neither alone is new. The combination is.</em>
+  </p>
+
+  <div class="colophon">
+    <div class="colophon-label">Colophon</div>
+    <p class="colophon-body">
+      <strong>Ian Timotheos Pilon</strong>, author of
+      <em>Cultivating Clarity: The art of discerning what matters using contextual intelligence.</em>
+    </p>
+    <p class="colophon-meta">
+      <a href="https://cultivating-clarity.replit.app/" target="_blank" rel="noopener">cultivating-clarity.replit.app</a>
+      &nbsp;·&nbsp; v0.1 &nbsp;·&nbsp; May 2026 &nbsp;·&nbsp; Open to revision &nbsp;·&nbsp; Free to circulate
+      <br>
+      <a href="https://github.com/ianpilon/agent-endpoint" target="_blank" rel="noopener">View source on GitHub</a>
+      &nbsp;·&nbsp; <a href="https://github.com/ianpilon/agent-endpoint/blob/main/LICENSE" target="_blank" rel="noopener">CC BY 4.0</a>
+      &nbsp;·&nbsp; <a href="https://github.com/ianpilon/agent-endpoint/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Suggest a revision</a>
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div>DEFINITION · v0.1 · THE AGENT ENDPOINT</div>
+  <div>END OF FILE</div>
+</footer>
+
+<script>
+  // Layer card toggle
+  const cards = document.querySelectorAll('.layer-card');
+  const shapes = document.querySelectorAll('.layer-shape');
+
+  function activate(layer) {
+    cards.forEach(c => c.classList.toggle('active', c.dataset.layer === layer));
+    shapes.forEach(s => {
+      const isActive = s.dataset.layer === layer;
+      s.style.transform = isActive ? 'translateY(-6px)' : 'translateY(0)';
+      s.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)';
+    });
+  }
+
+  cards.forEach(card => {
+    card.addEventListener('click', () => activate(card.dataset.layer));
+  });
+  shapes.forEach(shape => {
+    shape.addEventListener('click', () => activate(shape.dataset.layer));
+  });
+
+  // Scroll reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
